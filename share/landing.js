@@ -23,11 +23,13 @@
   }
 
   function mount(win, doc) {
+    // The install QR points to the bare page. Both store links stay visible
+    // and the person scanning can choose a store without a timed redirect.
+    if (!new URLSearchParams(win.location.search).has('route')) return () => {};
     const route = sharedRoute(win.location.search);
     const platform = device(win.navigator);
     const open = doc.getElementById('open');
     const status = doc.getElementById('status');
-    const store = doc.getElementById('store');
     let timer;
     let left = false;
     const cancel = () => { left = true; win.clearTimeout(timer); };
@@ -35,9 +37,13 @@
     win.addEventListener('pagehide', cancel);
     doc.addEventListener('visibilitychange', onVisibility);
 
+    status.hidden = false;
     if (route) {
+      doc.title = 'Open in Huda';
+      doc.getElementById('heading').textContent = 'Open in Huda';
       open.href = `huda://${route}`;
       open.hidden = false;
+      status.textContent = 'Already installed? Tap “Open in Huda”. After installing, return to this link.';
       // Launch only from an explicit tap: browsers block unprompted scheme launches.
       open.addEventListener('click', () => {
         cancel();
@@ -46,11 +52,7 @@
     } else {
       status.textContent = 'This shared link is incomplete or invalid. You can still get Huda below.';
     }
-    if (platform === 'android') {
-      store.hidden = true;
-      status.textContent = route ? 'Already have Huda? Tap “Open in Huda”. Google Play availability is coming soon.'
-        : 'This shared link is incomplete or invalid. Google Play availability is coming soon.';
-    } else if (platform === 'ios' && route) {
+    if (platform === 'ios' && route) {
       status.textContent = 'Already installed? Tap “Open in Huda”. Otherwise, opening the App Store shortly…';
       timer = win.setTimeout(() => {
         if (!left && doc.visibilityState !== 'hidden') win.location.replace(APP_STORE);
